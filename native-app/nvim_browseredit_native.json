@@ -1,0 +1,7 @@
+{
+  "name": "nvim_browseredit_native",
+  "description": "Communicate with neovim instances.",
+  "path": "PLACEHOLDER",
+  "type": "stdio",
+  "allowed_extensions": ["nvim-browseredit@l3mon4.de"]
+}

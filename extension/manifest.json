@@ -1,0 +1,32 @@
+{
+  "manifest_version": 2,
+  "name": "nvim-browseredit",
+  "version": "0.0.1",
+  "description": "Edit any input using neovim.",
+  "homepage_url": "https://github.com/L3MON4D3/nvim-browseredit",
+  "icons": {
+    "48": "icons/a.svg"
+  },
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "nvim-browseredit@l3mon4.de"
+    }
+  },
+
+  "permissions": [
+	  "nativeMessaging",
+	  "activeTab"
+  ],
+
+  "background": {
+    "scripts": ["background.js"]
+  },
+
+  "commands": {
+  	"edit-input": {
+  		"suggested_key": {"default": "Ctrl+E"},
+  		"description": "Edit this input in an external neovim instance"
+  	}
+  }
+}
