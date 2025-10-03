@@ -13,9 +13,10 @@ port.onMessage.addListener((msg) => {
       code = `
         connid=${msg.id}
         new_text=${JSON.stringify(msg.content)}
-        nvim_browseredit_connid_to_elem[connid].value = new_text
+        nvim_browseredit_connid_to_update_fn[connid](new_text)
       `
-      browser.tabs.executeScript({
+      // run in tab that contains the input-element.
+      browser.tabs.executeScript(connid_to_tabid[msg.id], {
         code: code
       });
     }
@@ -57,34 +58,73 @@ browser.commands.onCommand.addListener((command) => {
 
   executing = browser.tabs.executeScript({
     code: `
-    if (typeof nvim_browseredit_connid_to_elem === "undefined") {
-      nvim_browseredit_connid_to_elem = {}
-    }
-    nvim_browseredit_connid_to_elem[${connid}] = document.activeElement
-
-    active = document.activeElement
-
-    valid_nodes = {
-      TEXTAREA: undefined,
-      INPUT: undefined
-    }
-
-    if (!active.nodeName in valid_nodes) {
-      res = undefined
-    } else {
-      res = {
-        value: active.value,
-        name: active.nodeName.toLocaleLowerCase()
+    // make sure the data structures we need exist in this tab.
+    if (typeof nvim_browseredit_connid_to_update_fn === "undefined") {
+      nvim_browseredit_connid_to_update_fn = {}
+      by_val_nodes = {
+        TEXTAREA: undefined,
+        INPUT: undefined
       }
     }
 
+    var res = undefined
+    {
+      // begin new scope so active is not global and we can capture it's value
+      // in functions.
+      const active = document.activeElement
+
+      if (active.nodeName in by_val_nodes) {
+        nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
+          console.log(active, new_text)
+          active.value = new_text
+        }
+        res = {
+          value: (active.value === undefined) ? "" : active.value,
+          name: active.nodeName.toLocaleLowerCase()
+        }
+      }
+      // console.log(active)
+      if (
+        active.contentEditable === "true" ||
+        active.contentEditable === "" ||
+        active.contentEditable === "plaintext-only" ||
+        active.contenteditable === "true" ||
+        active.contenteditable === "" ||
+        active.contenteditable === "plaintext-only"
+      ) {
+        nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
+          nbrspace = ' '
+          space = ' '
+          // textContent does not preserve newlines.
+          // innerText is treated like html, so spaces are collapsed (I think?)
+          // I'd like to prevent this, so every occurence of multiple spaces is
+          // replaced by one real space followed by the correct number of
+          // nbrspaces.
+          // Prior work: in gmail, successive spaces are replaced by alternating
+          // space and nbrspace.
+          // The following code was tested with the gmail "New Message" box.
+          new_text = new_text.replaceAll(/  +/g, function(match) { return space + nbrspace.repeat(match.length - 1) })
+          new_text = new_text.replaceAll(/\\n +/g, function(match) { return "\\n" + nbrspace.repeat(match.length - 1) })
+
+          active.innerText = new_text
+        }
+        res = {
+          value: (active.innerText === undefined) ? "" : active.innerText,
+          name: "contenteditable"
+        }
+      }
+    }
     res
     `
   })
   executing.then((res) => {
     res = res[0]
     if (res != undefined) {
-      port.postMessage({command: "open_input", id: connid, initial_text: res.value, name: res.name})
+      open_input_msg = {command: "open_input", id: connid, initial_text: res.value, name: res.name}
+      console.log("Opening input via", open_input_msg);
+      port.postMessage(open_input_msg)
+    } else {
+      console.log("Unsupported activeElement");
     }
-  })
+  }, (err) => { console.log(err) })
 });
