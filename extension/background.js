@@ -5,10 +5,10 @@ let port = browser.runtime.connectNative("nvim_browseredit_native");
 
 // log plaintext to console, emit notifications for structured data.
 port.onMessage.addListener((msg) => {
-  if (typeof(msg) == "string") {
+  if (typeof(msg) === "string") {
     console.log("Received: " + msg);
   } else {
-    if (msg.type == "input_update") {
+    if (msg.type === "input_update") {
       console.log("updating input " + msg.id)
       code = `
         connid=${msg.id}
@@ -19,7 +19,7 @@ port.onMessage.addListener((msg) => {
         code: code
       });
     }
-    if (msg.type == "input_close") {
+    if (msg.type === "input_close") {
       console.log("closing input " + msg.id)
     }
   }
