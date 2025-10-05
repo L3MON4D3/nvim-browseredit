@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
   "name": "nvim-browseredit",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Edit any input using neovim.",
   "homepage_url": "https://github.com/L3MON4D3/nvim-browseredit",
   "icons": {
-    "48": "icons/a.svg"
+    "48": "icons/pencil.svg"
   },
 
   "browser_specific_settings": {
