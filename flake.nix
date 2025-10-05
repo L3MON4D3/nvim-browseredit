@@ -44,10 +44,10 @@
         src = ./native-app;
 
         installPhase = ''
-          substituteInPlace nvim-browseredit-native.json \
+          substituteInPlace nvim_browseredit_native.json \
             --replace PLACEHOLDER ${native_script}/bin/nvim-browseredit-native
 
-          install -Dt $out/lib/mozilla/native-messaging-hosts nvim-browseredit-native.json
+          install -Dt $out/lib/mozilla/native-messaging-hosts nvim_browseredit_native.json
         '';
       };
     }; 

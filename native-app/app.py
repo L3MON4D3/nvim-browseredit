@@ -1,4 +1,12 @@
-import subprocess, tempfile, os, socket, select, sys, json, struct
+import subprocess
+import tempfile
+import os
+import socket
+import select
+import sys
+import json
+import struct
+
 
 # Encode a message for transmission, given its content.
 def encodeMessage(messageContent):
@@ -34,19 +42,20 @@ def getMessage():
     log(message)
     return json.loads(message)
 
-def log(text) :
-    # print(text)
+
+def log(text):
+    # print(text)
     # sendMessage(encodeMessage(text))
     pass
 
 
-class NvimInput :
-    def __init__(self, id, initial_text, name) :
+class NvimInput:
+    def __init__(self, id, initial_text, name):
         dir = tempfile.mkdtemp()
 
         sockpath = os.path.join(dir, "sock")
         filepath = os.path.join(dir, "input.md")
-        with open(filepath, "w") as f :
+        with open(filepath, "w") as f:
             f.write(initial_text)
 
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -57,10 +66,10 @@ class NvimInput :
             "footclient",
             "-T", "floatwindow",
             "-e", "nvim",
-                filepath,
-                f"+lua sockpath='{sockpath}'",
-                f"+lua name='{name}'",
-                f"+luafile {os.environ["NVIM_CONNECT_SCRIPT"]}"])
+                filepath, # noqa: 131
+                f"+lua sockpath='{sockpath}'", # noqa: 131
+                f"+lua name='{name}'", # noqa: 131
+                f"+luafile {os.environ["NVIM_CONNECT_SCRIPT"]}"]) # noqa: 131
 
         # wait for connection from neovim.
         conn, _ = sock.accept()
@@ -68,15 +77,15 @@ class NvimInput :
         self.conn = conn
         self.id = id
 
-    def recv(self) :
-        if self.conn.recv(4) != b"BUF:" :
+    def recv(self):
+        if self.conn.recv(4) != b"BUF:":
             # incorrect prefix => assume that the input was closed.
             return None
-        else :
+        else:
             len_str = b""
-            while True :
+            while True:
                 len_char = self.conn.recv(1)
-                if len_char == b":" :
+                if len_char == b":":
                     break
                 len_str += len_char
 
@@ -87,45 +96,53 @@ class NvimInput :
             return buf_new.decode("utf-8")
 
     # make this object work with select.
-    def fileno(self) :
+    def fileno(self):
         return self.conn.fileno()
-        
-def handle_extension_request(req) :
-    if req["command"] == "open_input" :
+
+
+def handle_extension_request(req):
+    if req["command"] == "open_input":
         id = req["id"]
         log(f"got request to open input with id {id}")
-        return NvimInput(id = id, name = req["name"], initial_text = req["initial_text"])
+        return NvimInput(
+            id=id,
+            name=req["name"],
+            initial_text=req["initial_text"])
 
-listen_connections = [ sys.stdin ]
 
-def input_update(id, text) :
+listen_connections = [sys.stdin]
+
+
+def input_update(id, text):
     sendMessage(encodeMessage({
         "type": "input_update",
         "id": id,
         "content": text
     }))
 
-def input_close(id) :
+
+def input_close(id):
     sendMessage(encodeMessage({
         "type": "input_close",
         "id": id
     }))
+
 
 while True:
     log(f"waiting for data from {listen_connections}")
     r_rdy, _, _ = select.select(listen_connections, [], [])
     log("select success")
 
-    if r_rdy[0] == sys.stdin :
+    if r_rdy[0] == sys.stdin:
         log("stdin")
         input = handle_extension_request(getMessage())
         listen_connections.append(input)
-    else :
+    else:
         conn = r_rdy[0]
         buf_content = conn.recv()
-        if buf_content == None :
+        if buf_content is None:
             # don't wait on this input anymore.
             listen_connections.remove(conn)
             input_close(conn.id)
-        else :
+        else:
             input_update(conn.id, buf_content)
