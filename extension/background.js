@@ -76,7 +76,11 @@ browser.commands.onCommand.addListener((command) => {
       if (active.nodeName in by_val_nodes) {
         nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
           console.log(active, new_text)
-          active.value = new_text
+
+          active.focus()
+          document.execCommand("selectAll")
+          document.execCommand("delete")
+          document.execCommand("insertText", false, new_text)
         }
         res = {
           value: (active.value === undefined) ? "" : active.value,
@@ -93,20 +97,10 @@ browser.commands.onCommand.addListener((command) => {
         active.contenteditable === "plaintext-only"
       ) {
         nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
-          nbrspace = ' '
-          space = ' '
-          // textContent does not preserve newlines.
-          // innerText is treated like html, so spaces are collapsed (I think?)
-          // I'd like to prevent this, so every occurence of multiple spaces is
-          // replaced by one real space followed by the correct number of
-          // nbrspaces.
-          // Prior work: in gmail, successive spaces are replaced by alternating
-          // space and nbrspace.
-          // The following code was tested with the gmail "New Message" box.
-          new_text = new_text.replaceAll(/  +/g, function(match) { return space + nbrspace.repeat(match.length - 1) })
-          new_text = new_text.replaceAll(/\\n +/g, function(match) { return "\\n" + nbrspace.repeat(match.length - 1) })
-
-          active.innerText = new_text
+          active.focus()
+          document.execCommand("selectAll")
+          document.execCommand("delete")
+          document.execCommand("insertText", false, new_text)
         }
         res = {
           value: (active.innerText === undefined) ? "" : active.innerText,
