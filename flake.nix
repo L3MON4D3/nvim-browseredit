@@ -22,7 +22,7 @@
     in {
       extension = pkgs.stdenv.mkDerivation {
         pname = "nvim-browseredit";
-        version = "0.0.1";
+        version = "0.0.2";
         src = ./generated;
         phases = ["unpackPhase" "installPhase"];
         installPhase = ''
