@@ -6,7 +6,7 @@ let port = browser.runtime.connectNative("nvim_browseredit_native");
 // log plaintext to console, emit notifications for structured data.
 port.onMessage.addListener((msg) => {
   if (typeof(msg) === "string") {
-    console.log("Received: " + msg);
+    console.log("Received unstructured message: " + msg);
   } else {
     if (msg.type === "input_update") {
       console.log("updating input " + msg.id)
@@ -73,21 +73,19 @@ browser.commands.onCommand.addListener((command) => {
       // in functions.
       const active = document.activeElement
 
+      update_fn = function(new_text) {
+        active.focus()
+        document.execCommand("selectAll")
+        document.execCommand("delete")
+        document.execCommand("insertText", false, new_text)
+      }
       if (active.nodeName in by_val_nodes) {
-        nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
-          console.log(active, new_text)
-
-          active.focus()
-          document.execCommand("selectAll")
-          document.execCommand("delete")
-          document.execCommand("insertText", false, new_text)
-        }
+        nvim_browseredit_connid_to_update_fn[${connid}] = update_fn
         res = {
           value: (active.value === undefined) ? "" : active.value,
           name: active.nodeName.toLocaleLowerCase()
         }
       }
-      // console.log(active)
       if (
         active.contentEditable === "true" ||
         active.contentEditable === "" ||
@@ -96,12 +94,7 @@ browser.commands.onCommand.addListener((command) => {
         active.contenteditable === "" ||
         active.contenteditable === "plaintext-only"
       ) {
-        nvim_browseredit_connid_to_update_fn[${connid}] = function(new_text) {
-          active.focus()
-          document.execCommand("selectAll")
-          document.execCommand("delete")
-          document.execCommand("insertText", false, new_text)
-        }
+        nvim_browseredit_connid_to_update_fn[${connid}] = update_fn
         res = {
           value: (active.innerText === undefined) ? "" : active.innerText,
           name: "contenteditable"
